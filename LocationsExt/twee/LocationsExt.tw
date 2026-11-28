@@ -1,14 +1,22 @@
 :: Inn
 <<set $outside to 0>>
 <<effects>>
-旅店门内挂着昏黄的灯，前台后面站着一位打着哈欠的店员。柜台上的木牌写着：单间，每晚 £40。
-<<if $money gte 4000>>
-	<<link [[租一间房过夜（£40）|Inn Sleep]]>><<money -4000>><<set $caeInnStays to ($caeInnStays or 0) + 1>><</link>>
+旅店门内挂着昏黄的灯，前台后面站着一位打着哈欠的店员。柜台上的木牌写着：单间（带浴室），每晚 £40。
+<<set $caeInnToday to Time.date.year + "-" + Time.date.month + "-" + Time.date.day>>
+<<set $caeInnPaidToday to ($caeInnPaidDate is $caeInnToday)>>
+<br><br>
+<<if $caeInnPaidToday>>
+	<span class="blue">你今天已经付过房钱，可以自由进出楼上的房间。</span><br>
+	<<link [[上楼回房间（0:01）|Inn Room]]>><<pass 1>><</link>><br>
+<<elseif $money gte 4000>>
+	<<link [[租一间房过夜（£40）|Inn Room]]>><<money -4000>><<set $caeInnStays to ($caeInnStays or 0) + 1>><<set $caeInnPaidDate to $caeInnToday>><</link>><br>
+	<<link [[试着直接上楼|Inn Stairs]]>><</link>><br>
 <<else>>
-	<br><span class="red">你身上的钱不够付房钱。</span>
+	<span class="red">你身上的钱不够付房钱。</span><br>
+	<<link [[试着直接上楼|Inn Stairs]]>><</link>><br>
 <</if>>
 <br>
-<<if $caeInnStays gte 1>>
+<<if $caeInnPaidToday>>
 	<<link [[使用淋浴间（租客免费）|Inn Shower]]>><</link>>
 <<elseif $money gte 500>>
 	<<link [[去淋浴间洗个澡（£5）|Inn Shower]]>><<money -500>><</link>>
@@ -17,14 +25,57 @@
 <</if>>
 <br><br>
 <<link [[离开旅店|High Street]]>><</link>>
+<br><span class="blue small-description">LocationsExt v1.8.1</span>
+
+:: Inn Stairs
+<<set $outside to 0>>
+<<effects>>
+<<set $caeInnToday to Time.date.year + "-" + Time.date.month + "-" + Time.date.day>>
+<<set $caeInnPaidToday to ($caeInnPaidDate is $caeInnToday)>>
+楼梯口，一个壮实的店员横过身挡住你的去路。"没交今天的房钱，可不能让你上去。"他摊开手掌。
+<br><br>
+<<if $caeInnPaidToday>>
+	<span class="blue">他认出是你，侧身让开了路。</span><br>
+	<<link [[上楼回房间（0:01）|Inn Room]]>><<pass 1>><</link>><br>
+<<elseif $money gte 4000>>
+	<<link [[交 £40 上楼|Inn Room]]>><<money -4000>><<set $caeInnStays to ($caeInnStays or 0) + 1>><<set $caeInnPaidDate to $caeInnToday>><<pass 1>><</link>><br>
+	<<link [[不交，转身下楼|Inn]]>><</link>><br>
+<<else>>
+	<span class="red">你掏不出钱，被他推搡着赶回前台。</span><br>
+	<<link [[被赶回前台|Inn]]>><<stress 5>><</link>><br>
+<</if>>
+<br>
+<<link [[离开旅店|High Street]]>><</link>>
+:: Inn Bed
+<<set $outside to 0>>
+<<effects>>
+<<wearoutfit>>
+你钻进被子里。床单洗得很干净，带着一点肥皂味，楼下的街道声隔着地板传上来。
+<br><br>
+<<nightmareCheck "Inn Sleep">>
+<<generateSleepLinks "Inn Sleep">>
+<<getouticon>><<link [[爬下床|Inn Room]]>><<storeon "wardrobe">><<set $wardrobe_location to "wardrobe">><<loadTempHairStyle>><</link>>
 
 :: Inn Sleep
+<<set _autosavehere to true>>
 <<sleep>>
 <<effects>>
-<<wakingEffects $sleepHoursTotal>>
-你睡得还算安稳，楼下的街道声一直没停，但至少有一张干净的床。
+<<sleepeffects>>
+<<if _wakingEffect is undefined>><<wakingEffects $sleepHoursTotal>><</if>>
+<<if ["dryheaving","nausea"].includes(_wakingEffect)>>
+	<br><br>你睡得很沉，但醒来时有点不舒服。
+<<elseif $nightmares gte 1 and $controlled is 0>>
+	<<nightmareWake>>
+<<else>>
+	<br><br>你睡得很沉，醒来时精神多了。窗外的光线透过窗帘缝照进来。
+<</if>>
 <br><br>
-<<link [[下楼，离开旅店|High Street]]>><</link>>
+<<if $worn.upper.name is "naked" and $worn.lower.name is "naked">>
+	<<dooricon "open">><<link [[先去衣柜穿衣服|Inn Wardrobe]]>><</link>><br>
+<</if>>
+<<bedicon>><<link [[起床|Inn Room]]>><</link>>
+<br>
+<<dooricon "open">><<link [[下楼，退房离开|Inn]]>><</link>>
 
 :: Inn Shower
 <<set $outside to 0>>
@@ -33,6 +84,56 @@
 <br><br>
 <<link [[擦干，回到前台|Inn]]>><</link>>
 
+:: Inn Room
+<<set $outside to 0>>
+<<effects>>
+旅店二楼尽头的小房间，床铺得很整齐，窗帘洗得发白。门后挂着一把小小的钥匙。
+<br><br>
+<<bedicon>><<link [[爬到床上|Inn Bed]]>><</link>>
+<br>
+<<bedicon>><<link [[脱光并爬到床上|Inn Bed]]>><<undressSleep "wardrobe">><</link>>
+<br>
+<<caeInnSleepOutfits>>
+<<dooricon "open">><<link [[衣柜|Inn Wardrobe]]>><</link>>
+<br>
+<<bathroomicon "shower">><<link [[浴室 (0:01)|Inn Bathroom]]>><<pass 1>><</link>>
+<br>
+<<dooricon "open">><<link [[下楼 (0:01)|Inn]]>><<pass 1>><</link>>
+
+:: Inn Bathroom
+<<set $outside to 0>>
+<<effects>>
+浴室很小，但瓷砖擦得干净，水龙头滴着热水。
+<br><br>
+<<bathroomicon "bath">><<link [[泡个澡 (0:30)|Inn Bath]]>><<strip>><<pass 30>><<stress -6>><<set $hygiene to 0>><</link>>
+<br>
+<<bathroomicon "shower">><<link [[冲个澡 (0:10)|Inn Bathroom]]>><<pass 10>><<wash>><<set $caeInnShowered to 1>><</link>>
+<<if $caeInnShowered is 1>><<unset $caeInnShowered>><br><span class="blue">你冲了个热水澡，浑身清爽。</span><</if>>
+<br><br>
+<<personalUpkeep>>
+<<pregnancyTest "Inn Bathroom">>
+<br>
+<<bedicon>><<link [[卧室 (0:01)|Inn Room]]>><<pass 1>><</link>>
+<br>
+<<dooricon "open">><<link [[下楼 (0:01)|Inn]]>><<pass 1>><</link>>
+
+:: Inn Bath
+<<set $outside to 0>>
+<<effects>>
+你把自己泡进热水里，水汽糊住了镜子。一天的疲惫慢慢化开。<<wash>>
+<br><br>
+<<getouticon>><<link [[起身，回房间|Inn Room]]>><</link>>
+<br>
+<<bathroomicon "shower">><<link [[回浴室|Inn Bathroom]]>><</link>>
+:: Inn Wardrobe
+<<effects>>
+<<set $wardrobe_location to "wardrobe">>
+<<wardrobeSelection>>
+你打开房间里的衣柜。<br><br>
+<div id="wardrobewear"><<wardrobewear>></div>
+<div id="wardrobeExits"><<wardrobeExits>></div>
+
+<<wardrobe>>
 :: Flats Room Sale
 <<set $outside to 0>>
 <<effects>>
@@ -109,7 +210,7 @@
 <<wardrobeSelection>>
 你打开房间里的衣柜。<br><br>
 <div id="wardrobewear"><<wardrobewear>></div>
-<div id="wardrobeExits"><<link [[关上衣柜|Flats Own Room]]>><<cleanupOnWardrobeExit>><</link>></div>
+<div id="wardrobeExits"><<wardrobeExits>></div>
 
 <<wardrobe>>
 
@@ -158,3 +259,173 @@
 <</if>>
 <br><br>
 <<link [[回房间|Flats Own Room]]>><</link>>
+
+:: Forest Fast Travel
+你估量了一下方向，挑一条省事的路线。
+<<set _ath to currentSkillValue("athletics")>>
+<<set _heels to ($worn.feet.type.includes("heels") and !$possessed)>>
+<<set _perStep to _heels ? Math.max(20, 30 - (2 * Math.floor(_ath / 250))) : Math.max(2, 5 - Math.floor(_ath / 250))>>
+<<set $caeFT to {}>>
+<br><span class="blue">当前位置：森林深度 <<print $forest>>。每「快速前进」一次 = 前进 5 点深度；运动技能 <<print _ath>> 让你每步只需 <<print _perStep>> 分钟（穿高跟鞋时按 Hobble 计算）。</span>
+<br><br>
+<<if $forest gt 0>>
+	<span class="gold">离开森林</span><br>
+	<<set _steps to Math.ceil(Math.abs(0 - $forest) / 5)>><<set _mins to _steps * _perStep>><<set $caeFT.leave to {tgt: 0, mins: _mins, steps: _steps}>>
+	<<link [[快速返回森林之外（Danube Street）|Danube Street]]>><<set $forest to $caeFT.leave.tgt>><<pass $caeFT.leave.mins>><<set $foresthunt to 0>><<set $forestmove to "quickly">><<set $forestmod to 3>><</link>>
+	<span class="blue">（<<print _steps>> 次快速前进 / <<print _mins>> 分钟）</span><br>
+	<br>
+<<else>>
+	<span class="blue">你已经在森林边缘，可以直接从林间页面离开。</span><br>
+	<br>
+<</if>>
+<span class="gold">森林里的地点</span><br>
+<<set _steps to Math.ceil(Math.abs(12 - $forest) / 5)>><<set _mins to _steps * _perStep>><<set $caeFT.churchyard to {tgt: 12, mins: _mins, steps: _steps}>>
+<<link [[旧教堂墓地|Churchyard]]>><<set $forest to $caeFT.churchyard.tgt>><<pass $caeFT.churchyard.mins>><<set $forestmove to "quickly">><<set $forestmod to 3>><</link>>
+<span class="blue">（<<print _steps>> 次快速前进 / <<print _mins>> 分钟）</span><br>
+<<set _steps to Math.ceil(Math.abs(25 - $forest) / 5)>><<set _mins to _steps * _perStep>><<set $caeFT.lake_shore to {tgt: 25, mins: _mins, steps: _steps}>>
+<<link [[湖泊：岸边|Lake Shore]]>><<set $forest to $caeFT.lake_shore.tgt>><<pass $caeFT.lake_shore.mins>><<set $forestmove to "quickly">><<set $forestmod to 3>><</link>>
+<span class="blue">（<<print _steps>> 次快速前进 / <<print _mins>> 分钟）</span><br>
+<<set _steps to Math.ceil(Math.abs(35 - $forest) / 5)>><<set _mins to _steps * _perStep>><<set $caeFT.lake_fall to {tgt: 35, mins: _mins, steps: _steps}>>
+<<link [[湖泊：瀑布|Lake Waterfall]]>><<set $forest to $caeFT.lake_fall.tgt>><<pass $caeFT.lake_fall.mins>><<set $forestmove to "quickly">><<set $forestmod to 3>><</link>>
+<span class="blue">（<<print _steps>> 次快速前进 / <<print _mins>> 分钟）</span><br>
+<<set _steps to Math.ceil(Math.abs(45 - $forest) / 5)>><<set _mins to _steps * _perStep>><<set $caeFT.lake_rock to {tgt: 45, mins: _mins, steps: _steps}>>
+<<link [[湖泊：钓鱼岩|Lake Fishing Rock]]>><<set $forest to $caeFT.lake_rock.tgt>><<pass $caeFT.lake_rock.mins>><<set $forestmove to "quickly">><<set $forestmod to 3>><</link>>
+<span class="blue">（<<print _steps>> 次快速前进 / <<print _mins>> 分钟）</span><br>
+<<if ($edenfreedom or 0) gte 1 or ($syndromeeden or 0) gte 1>>
+	<<set _steps to Math.ceil(Math.abs(50 - $forest) / 5)>><<set _mins to _steps * _perStep>><<set $caeFT.eden to {tgt: 50, mins: _mins, steps: _steps}>>
+	<<link [[伊甸的小屋|Eden Clearing]]>><<set $forest to $caeFT.eden.tgt>><<pass $caeFT.eden.mins>><<set $forestmove to "quickly">><<set $forestmod to 3>><</link>>
+	<span class="blue">（<<print _steps>> 次快速前进 / <<print _mins>> 分钟）</span><br>
+<</if>>
+<<if ($syndromewolves or 0) gte 1>>
+	<<set _steps to Math.ceil(Math.abs(50 - $forest) / 5)>><<set _mins to _steps * _perStep>><<set $caeFT.wolfcave to {tgt: 50, mins: _mins, steps: _steps}>>
+	<<link [[狼洞|Wolf Cave Clearing]]>><<set $forest to $caeFT.wolfcave.tgt>><<pass $caeFT.wolfcave.mins>><<set $forestmove to "quickly">><<set $forestmod to 3>><</link>>
+	<span class="blue">（<<print _steps>> 次快速前进 / <<print _mins>> 分钟）</span><br>
+<</if>>
+<<if ($brookIntro or 0) gte 1 and !$worn.feet.type.includes("heels")>>
+	<<set _steps to Math.ceil(Math.abs(85 - $forest) / 5)>><<set _mins to _steps * _perStep>><<set $caeFT.brook to {tgt: 85, mins: _mins, steps: _steps}>>
+	<<link [[小溪|Forest Brook]]>><<set $forest to $caeFT.brook.tgt>><<pass $caeFT.brook.mins>><<set $forestmove to "quickly">><<set $forestmod to 3>><</link>>
+	<span class="blue">（<<print _steps>> 次快速前进 / <<print _mins>> 分钟）</span><br>
+<</if>>
+<br>
+<<if ($historytrait or 0) gte 3>>
+	<span class="gold">秘密小路（原版快捷方式，固定 10 分钟）</span><br>
+	<<link [[秘密小路：往森林深处|Forest]]>><<set $forestmod to 1.5>><<set $forest += 50>><<set $forestmove to "secretin">><<pass 10>><<if $foresthunt gte 1>><<set $foresthunt += 1>><</if>><</link>><br>
+	<<if $forest gte 50>>
+		<<link [[秘密小路：穿出森林|Forest]]>><<set $forestmod to 1.5>><<set $forest -= 50>><<set $forestmove to "secretout">><<pass 10>><<if $foresthunt gte 1>><<set $foresthunt += 1>><</if>><</link>><br>
+	<</if>>
+	<br>
+<</if>>
+<br>
+<<link [[继续在林间探索|Forest]]>><</link>>
+
+:: Farm Fast Travel
+<<set $outside to 1>>
+<<effects>>
+你凭着记忆里的乡间路线图，盘算着怎么走最省时间。
+<<set $caeFarmFT to {}>>
+<<set _ath to currentSkillValue("athletics")>>
+<<set _heels to ($worn.feet.type.includes("heels") and !$possessed)>>
+<<set _perStep to _heels ? Math.max(20, 45 - Math.floor(_ath / 50)) : Math.max(12, 30 - Math.floor(_ath / 50))>>
+<<set _pos to 0>>
+<<if $location is "farmroad3">><<set _pos to 3>>
+<<elseif $bus is "farmroad1">><<set _pos to 1>>
+<<elseif $bus is "farmroad2">><<set _pos to 2>>
+<<elseif $bus is "farmroad4">><<set _pos to 4>>
+<<elseif $bus is "farmroad5">><<set _pos to 5>>
+<<elseif $bus is "farmroad6">><<set _pos to 6>>
+<<elseif $bus is "farm">><<set _pos to 7>>
+<<elseif $bus is "moor">><<set _pos to 8>>
+<</if>>
+你当前的位置：<<if _pos is 0>>丰收街（小镇）<<elseif _pos is 7>>农庄区（Farmland）<<elseif _pos is 8>>荒原（Moor）<<else>>农场道路 <<print _pos>> 号<</if>>
+<br><span class="blue">每走一段乡间路耗时 <<print _perStep>> 分钟（运动技能 <<print _ath>> 影响步速；穿高跟鞋会更慢）。</span>
+<br><br>
+<span class="gold">乡间道路</span><br>
+<<if _pos isnot 0>>
+	<<set _steps to _pos>><<set _mins to _steps * _perStep>><<set $caeFarmFT.town to {steps: _steps, mins: _mins}>>
+	<<link [[返回小镇（丰收街）|Harvest Street]]>><<pass $caeFarmFT.town.mins>><<tiredness ($caeFarmFT.town.steps * 3)>><</link>>
+	<span class="blue">（<<print _steps>> 段 / <<print _mins>> 分钟）</span><br>
+	<br>
+<</if>>
+<<if _pos isnot 1>>
+	<<set _steps to Math.abs(1 - _pos)>><<set _mins to _steps * _perStep>><<set $caeFarmFT.r1 to {steps: _steps, mins: _mins}>>
+	<<link [[农场道路 1 号|Farm Road 1]]>><<pass $caeFarmFT.r1.mins>><<set $phase to 0>><<tiredness ($caeFarmFT.r1.steps * 3)>><</link>>
+	<span class="blue">（<<print _steps>> 段 / <<print _mins>> 分钟）</span><br>
+<</if>>
+<<if _pos isnot 2>>
+	<<set _steps to Math.abs(2 - _pos)>><<set _mins to _steps * _perStep>><<set $caeFarmFT.r2 to {steps: _steps, mins: _mins}>>
+	<<link [[农场道路 2 号|Farm Road 2]]>><<pass $caeFarmFT.r2.mins>><<set $phase to 0>><<tiredness ($caeFarmFT.r2.steps * 3)>><</link>>
+	<span class="blue">（<<print _steps>> 段 / <<print _mins>> 分钟）</span><br>
+<</if>>
+<<if _pos isnot 3>>
+	<<set _steps to Math.abs(3 - _pos)>><<set _mins to _steps * _perStep>><<set $caeFarmFT.r3 to {steps: _steps, mins: _mins}>>
+	<<link [[农场道路 3 号|Farm Road 3]]>><<pass $caeFarmFT.r3.mins>><<set $phase to 0>><<tiredness ($caeFarmFT.r3.steps * 3)>><</link>>
+	<span class="blue">（<<print _steps>> 段 / <<print _mins>> 分钟）</span><br>
+<</if>>
+<<if _pos isnot 4>>
+	<<set _steps to Math.abs(4 - _pos)>><<set _mins to _steps * _perStep>><<set $caeFarmFT.r4 to {steps: _steps, mins: _mins}>>
+	<<link [[农场道路 4 号|Farm Road 4]]>><<pass $caeFarmFT.r4.mins>><<set $phase to 0>><<tiredness ($caeFarmFT.r4.steps * 3)>><</link>>
+	<span class="blue">（<<print _steps>> 段 / <<print _mins>> 分钟）</span><br>
+<</if>>
+<<if _pos isnot 5>>
+	<<set _steps to Math.abs(5 - _pos)>><<set _mins to _steps * _perStep>><<set $caeFarmFT.r5 to {steps: _steps, mins: _mins}>>
+	<<link [[农场道路 5 号|Farm Road 5]]>><<pass $caeFarmFT.r5.mins>><<set $phase to 0>><<tiredness ($caeFarmFT.r5.steps * 3)>><</link>>
+	<span class="blue">（<<print _steps>> 段 / <<print _mins>> 分钟）</span><br>
+<</if>>
+<<if _pos isnot 6>>
+	<<set _steps to Math.abs(6 - _pos)>><<set _mins to _steps * _perStep>><<set $caeFarmFT.r6 to {steps: _steps, mins: _mins}>>
+	<<link [[农场道路 6 号|Farm Road 6]]>><<pass $caeFarmFT.r6.mins>><<set $phase to 0>><<tiredness ($caeFarmFT.r6.steps * 3)>><</link>>
+	<span class="blue">（<<print _steps>> 段 / <<print $caeFarmFT.r6.steps>> 段... <<print _mins>> 分钟）</span><br>
+<</if>>
+<<if _pos isnot 7>>
+	<<set _steps to 7 - _pos>><<set _mins to _steps * _perStep>><<set $caeFarmFT.farm to {steps: _steps, mins: _mins}>>
+	<<link [[农庄区（Farmland）|Farmland]]>><<pass $caeFarmFT.farm.mins>><<tiredness ($caeFarmFT.farm.steps * 3)>><</link>>
+	<span class="blue">（<<print _steps>> 段 / <<print _mins>> 分钟）</span><br>
+<</if>>
+<<if _pos isnot 8>>
+	<<set _steps to 8 - _pos>><<set _mins to _steps * _perStep>><<set $caeFarmFT.moor to {steps: _steps, mins: _mins}>>
+	<<link [[荒原（Moor）|Moor]]>><<pass $caeFarmFT.moor.mins>><<set $moor to 0>><<unset $moor_hunt>><<tiredness ($caeFarmFT.moor.steps * 3)>><</link>>
+	<span class="blue">（<<print _steps>> 段 / <<print _mins>> 分钟）</span><br>
+<</if>>
+<br>
+<span class="gold">关闭地图</span><br>
+<<if _pos is 0>>
+	<<roadicon>><<link [[留在丰收街|Harvest Street]]>><</link>><br>
+<<elseif _pos is 1>>
+	<<roadicon>><<link [[留在农场道路 1 号|Farm Road 1]]>><<set $phase to 0>><</link>><br>
+<<elseif _pos is 2>>
+	<<roadicon>><<link [[留在农场道路 2 号|Farm Road 2]]>><<set $phase to 0>><</link>><br>
+<<elseif _pos is 3>>
+	<<roadicon>><<link [[留在农场道路 3 号|Farm Road 3]]>><<set $phase to 0>><</link>><br>
+<<elseif _pos is 4>>
+	<<roadicon>><<link [[留在农场道路 4 号|Farm Road 4]]>><<set $phase to 0>><</link>><br>
+<<elseif _pos is 5>>
+	<<roadicon>><<link [[留在农场道路 5 号|Farm Road 5]]>><<set $phase to 0>><</link>><br>
+<<elseif _pos is 6>>
+	<<roadicon>><<link [[留在农场道路 6 号|Farm Road 6]]>><<set $phase to 0>><</link>><br>
+<<elseif _pos is 7>>
+	<<roadicon>><<link [[留在农庄区|Farmland]]>><</link>><br>
+<<else>>
+	<<roadicon>><<link [[留在荒原|Moor]]>><</link>><br>
+<</if>>
+
+:: LocationsExt Widgets [widget]
+/* 旅店睡衣列表：照原版 listsleepoutfits 的默认分支，但上床目标改为 Inn Bed */
+<<widget "caeInnSleepOutfits">>
+	<<set $wardrobe_location to "wardrobe">>
+	<<set $storeLocation to "wardrobe">>
+	<<wardrobeSelection true>>
+	<<if !$earSlime.alwaysSleepNaked or $hypnosis_traits.silence>>
+		<<for _index, $_outfit range $outfit>>
+			<<if $_outfit.type.includes("sleep")>>
+				<<bedicon>>
+				<<capture _index>>
+					<<set _outfitname to $_outfit.name + ($_outfit.colors is false ? "" : " [C]")>>
+					<<link [["穿上" + _outfitname + "并爬到床上"|Inn Bed]]>><<set $wear_outfit to _index>><<saveTempHairStyle>><</link>>
+				<</capture>>
+				<br>
+			<</if>>
+		<</for>>
+	<<else>>
+		<<bedicon>><span class="purple">脑中的史莱姆不让你穿着任何东西睡觉。</span><br>
+	<</if>>
+<</widget>>
